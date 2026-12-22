@@ -1,5 +1,5 @@
-module std::core::string;
+module std.core.string;
 
-typedef String = u8[];
+typedef String = []u8;
 
-typedef WString = u16[];
+typedef WString = []u16;

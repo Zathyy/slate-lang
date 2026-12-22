@@ -6,75 +6,58 @@
 #include "common/primitives.h"
 #include "common/string.h"
 
-struct Decl;
-struct Stmt;
 struct Expr;
-
-struct FnDecl
-{
-    String name;
-    Expr* ret_type;
-    Stmt* body;
-};
-
-struct StructDecl
-{
-    String name;
-};
+struct Stmt;
 
 struct Decl
 {
-    DeclKind kind;
-    Range range;
-    union {
-        FnDecl fn;
-        StructDecl struct_def;
-        //VarDecl var;
-    };
+    DeclKind kind {};
+    Range range {};
 };
 
-struct ReturnStmt
+struct FnDecl : Decl
 {
-    Expr* expr;
+    String name {};
+    Expr* ret_type = nullptr;
+    Stmt* body = nullptr;
 };
 
-struct CompoundStmt
+struct StructDecl : Decl
 {
-    List<Stmt*> stmts;
-};
-
-struct ExprStmt
-{
-    Expr* expr;
+    String name {};
 };
 
 struct Stmt
 {
-    StmtKind kind;
-    Range range;
-    union {
-        ReturnStmt return_stmt;
-        CompoundStmt compound;
-        ExprStmt expr_stmt;
-    };
+    StmtKind kind {};
+    Range range {};
 };
 
-struct BinaryExpr
+struct ReturnStmt : Stmt
 {
-    Expr* left;
-    Expr* right;
-    //OperatorKind op;
+    Expr* expr = nullptr;
+};
+
+struct CompoundStmt : Stmt
+{
+    List<Stmt*> stmts {};
+};
+
+struct ExprStmt : Stmt
+{
+    Expr* expr = nullptr;
 };
 
 struct Expr
 {
-    ExprKind kind;
-    Range range;
-    //Type* resolved_type;
-    union {
-        BinaryExpr binary;
-        //CallExpr call;
-        //LiteralExpr literal;
-        //IdentExpr ident;
-    };
+    ExprKind kind {};
+    Range range {};
+    // Type* resolved_type;
+};
+
+struct BinaryExpr : Expr
+{
+    Expr* left = nullptr;
+    Expr* right = nullptr;
+    // OperatorKind op;
 };

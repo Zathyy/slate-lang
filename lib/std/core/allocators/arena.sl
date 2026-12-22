@@ -1,21 +1,27 @@
-module std::core::allocators;
+module std.core.allocators;
+
+fn align_up(value: usize, align: usize) -> usize
+{
+	return (value + align - 1) & ~(align - 1);
+}
 
 struct Arena
 {
-    Page* first;
-    Page* current;
-    usize size;
+    first: *Page;
+    current: *Page;
+    size: usize;
 }
 
 [private]
 struct Page
 {
-    u8* memory;
-    Page* next;
-    usize capacity;
-    usize used;
+    memory: *u8;
+    next: *Page;
+    capacity: usize;
+    used: usize;
 }
 
-fn Arena.init(&self, usize page_size)
+fn Arena.init(&self, page_size: usize)
 {
+	self.size = page_size;
 }

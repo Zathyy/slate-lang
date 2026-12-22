@@ -1,7 +1,10 @@
-module foo::bar;
+module testing;
 
-import zoo;
+fn main()
+{
+	var arena: Arena;
 
-module foo::bar::baz;
+	var str: String = "foo";
 
-import xyz;
+	libc.printf("my string: %s", str);
+}

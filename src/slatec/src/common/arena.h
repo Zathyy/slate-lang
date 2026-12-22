@@ -140,12 +140,12 @@ public:
 };
 
 template<typename T>
-using ArenaVector = std::vector<T, ArenaAllocator<T>>;
+using AVector = std::vector<T, ArenaAllocator<T>>;
 
-using ArenaString = std::basic_string<char, std::char_traits<char>, ArenaAllocator<char>>;
+using AString = std::basic_string<char, std::char_traits<char>, ArenaAllocator<char>>;
 
 template<typename K, typename V>
-using ArenaUnorderedMap = std::unordered_map<
+using AUnorderedMap = std::unordered_map<
     K, V,
     std::hash<K>,
     std::equal_to<K>,

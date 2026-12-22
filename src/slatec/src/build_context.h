@@ -16,7 +16,6 @@ struct SourceFile
 struct BuildContext
 {
     Arena permanent_arena {};
-    Arena scratch_arena {};
 
     List<SourceFile> source_files {};
 

@@ -1,2 +1,1 @@
-module std::core::panic;
-
+module std.core.panic;

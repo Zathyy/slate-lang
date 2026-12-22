@@ -3,19 +3,23 @@ module slate::core;
 import slate::lexer;
 import std::collections;
 
+import llvm;
+
 struct CompilerContext
 {
 	Allocator alloc;
 	HashMap{FileID::inner, SourceFile*} files;
 	HashMap{String, Module*} modules;
-	List{String} features;
+	HashSet{String} features;
 	FileID current_source_file;
 	Target target;
 	uint error_count;
+	LLVMContextRef llvm_context;
 }
 
 struct Lookup
 {
+	LLVMContextRef context;
 	HashMap{String, Type*} builtin_types;
 	HashMap{String, Type*} types;
 	HashMap{void*, Type*} pointer_cache;
@@ -42,6 +46,7 @@ struct Module
 	List{Node*} nodes;
 	List{ModuleDecl*} module_decls;
 	Scope* scope;
+	LLVMModuleRef llvm_ref;
 }
 
 struct ParseContext
@@ -84,9 +89,11 @@ struct Type
 
 	Type* canonical;
 
+	LLVMTypeRef llvm_type;
+
 	union data
 	{
-		Decl* decl;
+		Node* decl;
 
 		bitstruct builtin : uint
 		{
@@ -107,8 +114,12 @@ struct Scope
 	Scope* parent;
 	Range range;
 	List{Scope*} children;
-	HashMap{String, Decl*} symbols;
 	List{String} imports;
+
+	HashMap{String, Node*} vars;
+	HashMap{String, Node*} funcs;
+	HashMap{String, Node*} types;
+	HashMap{String, Node*} methods;
 }
 
 struct Target
@@ -128,46 +139,4 @@ struct TargetLayout
 {
     AlignData[BitSizes::len] integers;
     AlignData[BitSizes::len] floats;
-}
-
-enum ComptimeKind
-{
-    BOOL,
-    INT,
-    STRING,
-    ENUM,
-}
-
-struct ComptimeValue
-{
-    ComptimeKind kind;
-    union
-    {
-        bool bool_val;
-        long int_val;
-        String str_val;
-        struct enum_val
-        {
-            Type* type;
-            uint variant_id;
-        }
-    }
-}
-
-fn bool ComptimeValue.eq(&self, ComptimeValue other) @operator(==)
-{
-	if (self.kind != other.kind) return false;
-
-	switch (self.kind)
-	{
-		case BOOL: return self.bool_val == other.bool_val;
-		case INT:  return self.int_val == other.int_val;
-		case STRING: return self.str_val == other.str_val;
-		case ENUM:
-			if (self.enum_val.type && other.enum_val.type)
-			{
-				return self.enum_val.type == other.enum_val.type;
-			}
-			return self.enum_val.variant_id == other.enum_val.variant_id;
-	}
 }

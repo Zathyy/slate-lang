@@ -152,17 +152,6 @@ enum AliasDeclKind : char
 	IDENT_ALIAS,
 }
 
-enum DeferKind : char
-{
-	NORMAL,
-	TRY,
-	// defer try ...
-	CATCH,
-	// defer catch ...
-	CATCH_VAR
-	// defer (catch var) ...
-}
-
 enum RangeKind : char
 {
 	DYNAMIC,
@@ -209,6 +198,7 @@ enum TypeKind : char
     TYPE_IPTR,
     TYPE_UPTR,
 
+    TYPE_ANY,
     TYPE_FN,
     TYPE_ARRAY,
     TYPE_SLICE,

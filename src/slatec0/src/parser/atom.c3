@@ -25,10 +25,10 @@ fn Node* parse_path(ParseContext* ctx, bool prefix = false) => @pool()
 	{
 		if (prefix)
 		{
-			if (ctx.peek(1).kind == SCOPE)
+			if (ctx.peek(1).kind == DOT)
 			{
 				sb.append(ctx.current.value);
-				sb.append("::");
+				sb.append(".");
 				advance(ctx, 2);
 			}
 			else
@@ -41,16 +41,16 @@ fn Node* parse_path(ParseContext* ctx, bool prefix = false) => @pool()
 			sb.append(ctx.current.value);
 			advance(ctx);
 
-			if (consume(ctx, SCOPE))
+			if (consume(ctx, DOT))
 			{
-				sb.append("::");
+				sb.append(".");
 				if (ctx.current.kind == IDENT)
 				{
 					continue;
 				}
 				else
 				{
-					diagnostics::error(ctx.context, ctx.current.range, "Expected an identifier after '::'");
+					diagnostics::error(ctx.context, ctx.current.range, "Expected an identifier after '.'");
 					node.flags.has_error = true;
 					break;
 				}
@@ -147,136 +147,86 @@ fn TypeDescriptor* make_type_descriptor(ParseContext* ctx)
 <*
  Handles primitive and named type identifiers plus postfix pointer, array,
  slice, vector, and generic type forms.
+ @param [&inout] ctx
 *>
 fn TypeDescriptor* parse_type(ParseContext* ctx, Node* path_expr = null)
 {
 	Range start = ctx.current.range;
 
-	diagnostics::log_debug("parse_type_expr");
-
-	TypeDescriptor* current_type = make_type_descriptor(ctx);
-	current_type.range = { start.start, start.end, start.file_id };
-	defer current_type.range.end = ctx.peek(-1).range.end;
-	current_type.is_const = consume(ctx, CONST);
-
-	if (ctx.current.kind.is_primitive())
+	// Prefix modifiers: *Bar, &Bar, []Bar, [*]Bar, [N]Bar
+	if (ctx.is(ASTERISK) || ctx.is(AMP) || ctx.is(LBRACKET))
 	{
-		Token t = ctx.current;
-		advance(ctx);
+		TokenKind kind = ctx.current.kind;
+		Node* len_expr = null;
+		bool is_slice = false;
 
-		current_type.type_kind = TYPE_IDENTIFIER;
-		current_type.unresolved.name = ctx.ident(t);
-		current_type.unresolved.path = null;
-	}
-	else
-	{
-		Node* path = path_expr ? path_expr : parse_path(ctx, true);
-
-		if (ctx.is(IDENT))
-		{
-			current_type.type_kind = TYPE_IDENTIFIER;
-			current_type.unresolved.name = ctx.ident(ctx.current);
-			current_type.unresolved.path = path;
-			advance(ctx);
-		}
-		else
-		{
-			diagnostics::error(ctx.context, ctx.current.range, "Expected type identifier");
-		}
-	}
-
-	bool has_optional = false;
-
-	while (true)
-	{
-		Token t = ctx.current;
-
-		if (t.kind == ASTERISK)
+		if (kind == LBRACKET)
 		{
 			advance(ctx);
-
-			TypeDescriptor* ptr_node = make_type_descriptor(ctx);
-			ptr_node.range = { start.start, ctx.current.range.end, start.file_id };
-
-			ptr_node.type_kind = TYPE_POINTER;
-			ptr_node.modify.base = current_type; // The previous node becomes the base
-
-			current_type = ptr_node;
-			continue;
-		}
-
-		if (t.kind == AMP)
-		{
-			advance(ctx);
-
-			TypeDescriptor* ref_node = make_type_descriptor(ctx);
-			ref_node.range = { start.start, ctx.current.range.end, start.file_id };
-
-			ref_node.type_kind = TYPE_REF;
-			ref_node.modify.base = current_type;
-
-			current_type = ref_node;
-
-			continue;
-		}
-
-		if (t.kind == LBRACKET)
-		{
-			advance(ctx);
-
-			has_optional = false;
-
-			TypeDescriptor* arr_node = make_type_descriptor(ctx);
-			arr_node.range = { start.start, ctx.current.range.end, start.file_id };
-
-			if (ctx.is(RBRACKET))
+			if (consume(ctx, RBRACKET))
 			{
-				advance(ctx);
-				arr_node.type_kind = TYPE_SLICE;
-				arr_node.modify.base = current_type;
+				is_slice = true;
 			}
 			else if (ctx.is(ASTERISK) && ctx.peek(1).kind == RBRACKET)
 			{
-				advance(ctx); // Consume '*'
-				advance(ctx); // Consume ']'
-
-				arr_node.type_kind = TYPE_ARRAY;
-				arr_node.array.base = current_type;
-				arr_node.array.len_expr = null; // null represents inferred array size [*]
+				advance(ctx, 2);
 			}
 			else
 			{
-				arr_node.type_kind = TYPE_ARRAY;
-				arr_node.array.base = current_type;
-				arr_node.array.len_expr = parse_expr(ctx);
-				if (!consume(ctx, RBRACKET))
-				{
-					diagnostics::error(ctx.context, ctx.current.range, "Expected ']' to close array");
-				}
+				len_expr = parse_expr(ctx);
+				if (!consume(ctx, RBRACKET)) diagnostics::error(ctx.context, ctx.current.range, "Expected ']'");
 			}
-
-			arr_node.range.end = ctx.peek(-1).range.end;
-			current_type = arr_node;
-			continue;
 		}
-
-		if (t.kind == LESS)
+		else
 		{
-			TypeDescriptor* gen_node = make_type_descriptor(ctx);
-			gen_node.range = { start.start, ctx.current.range.end, start.file_id };
-
-			gen_node.type_kind = TYPE_GENERIC;
-			gen_node.generic.base = current_type;
-			gen_node.generic.params = parse_generics_list(ctx);
-
-			gen_node.range.end = ctx.current.range.end;
-
-			current_type = gen_node;
-			continue;
+			advance(ctx);
 		}
 
-		break;
+		TypeDescriptor* base = parse_type(ctx, path_expr);
+		TypeDescriptor* node = make_type_descriptor(ctx);
+		node.range = { start.start, base.range.end, start.file_id };
+
+		if (kind == ASTERISK)      { node.type_kind = TYPE_POINTER; node.modify.base = base; }
+		else if (kind == AMP)       { node.type_kind = TYPE_REF;     node.modify.base = base; }
+		else if (is_slice)          { node.type_kind = TYPE_SLICE;   node.modify.base = base; }
+		else                        { node.type_kind = TYPE_ARRAY;   node.array.base = base; node.array.len_expr = len_expr; }
+		return node;
 	}
 
-	return current_type;
+	// Base type
+	TypeDescriptor* t = make_type_descriptor(ctx);
+	t.range = start;
+	t.is_const = consume(ctx, CONST);
+
+	if (ctx.current.kind.is_primitive())
+	{
+		t.type_kind = TYPE_IDENTIFIER;
+		t.unresolved.name = ctx.ident(ctx.current);
+		advance(ctx);
+	}
+	else
+	{
+		Node* path; // = path_expr ? path_expr : parse_path(ctx, true);
+		if (!ctx.is(IDENT))
+		{
+			diagnostics::error(ctx.context, ctx.current.range, "Expected type identifier");
+			return t;
+		}
+		t.type_kind = TYPE_IDENTIFIER;
+		t.unresolved.name = ctx.ident(ctx.current);
+		t.unresolved.path = path;
+		advance(ctx);
+	}
+
+	if (ctx.current.kind == LESS)
+	{
+		TypeDescriptor* gen = make_type_descriptor(ctx);
+		gen.type_kind = TYPE_GENERIC;
+		gen.generic.base = t;
+		gen.generic.params = parse_generics_list(ctx);
+		gen.range = { start.start, ctx.peek(-1).range.end, start.file_id };
+		return gen;
+	}
+
+	return t;
 }

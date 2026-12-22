@@ -48,6 +48,7 @@ fn Node* parse_stmt(ParseContext* ctx)
 
 <*
  compound_stmt ::= ('{' stmt* '}')
+ @param [&inout] ctx
  @require ctx.current.kind == LBRACE
 *>
 fn Node* parse_compound_stmt(ParseContext* ctx) => @pool()

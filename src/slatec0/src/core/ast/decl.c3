@@ -2,14 +2,14 @@ module slate::core::ast;
 
 import slate::lexer;
 
-import std::collections::list;
+import std::collections;
 
 <*
  - `generics`: generic_decl | null
 *>
 struct ModuleDecl
 {
-	inline Decl node;
+	inline Node node;
 	Node* path;
 	NodeArray attributes;
 	List{NodeID} nodes;
@@ -17,29 +17,17 @@ struct ModuleDecl
 
 struct ImportDecl
 {
-	inline Decl node;
+	inline Node node;
 	NodeArray paths;
 	NodeArray attributes;
 }
 
 struct AttributeDecl
 {
-	inline Decl node;
+	inline Node node;
+	Ident* name;
 	Node* expr;
 	AttributeKind attr_kind;
-}
-
-struct ErrorDecl
-{
-	inline Decl node;
-	NodeArray fields;
-}
-
-struct ErrorUnionDecl
-{
-	inline Decl node;
-	Node* err;
-	Node* type;
 }
 
 <*
@@ -53,7 +41,8 @@ struct ErrorUnionDecl
 *>
 struct TypedefDecl
 {
-	inline Decl node;
+	inline Node node;
+	Ident* name;
 	TypeDescriptor* base_type;
 	Node* generics;
 	NodeArray attributes;
@@ -62,10 +51,11 @@ struct TypedefDecl
 
 struct FnDecl
 {
-	inline Decl node;
-	TypeDescriptor* ret_type;
-	TypeDescriptor* method_type;
-	Node* body;
+	inline Node node;
+	Ident* name;
+	TypeDescriptor*[] ret_types;
+	Nullable{TypeDescriptor} method_type;
+	Nullable{Node} body;
 	NodeArray generics;
 	NodeArray params;
 	NodeArray attributes;
@@ -80,35 +70,43 @@ struct FnDecl
 *>
 struct VarDecl
 {
-	inline Decl node;
+	inline Node node;
+	Ident* name;
 	VarDeclKind var_kind;
 	VarDeclFlags var_flags;
-	TypeDescriptor* type;
-	Node* init_expr;
-	Node* next;
+	Nullable{TypeDescriptor} type;
+	Nullable{Node} init_expr;
+	Nullable{Node} next;
 	NodeArray attributes;
 }
 
 struct EnumDecl
 {
-	inline Decl node;
+	inline Node node;
+	Ident* name;
 	bool is_inline_backing;
-	TypeDescriptor* backing_type; // optional: ":" type
+	Nullable{TypeDescriptor} backing_type; // optional: ":" type
 	NodeArray assoc_params; // optional enum_param_list inside ":"
 	NodeArray variants;
 	NodeArray attributes;
 }
 
-<*
- StructDecl is both for structs & unions `is_union`
- - `generics`: generic_decl | null
-*>
 struct StructDecl
 {
-	inline Decl node;
+	inline Node node;
+	Ident* name;
 	NodeArray fields;
 	Node* type;
-	Node* next;
+	<* null | *StructDecl | *UnionDecl *>
+	Nullable{Node} next;
 	NodeArray attributes;
 	NodeArray generics;
+}
+
+struct UnionDecl
+{
+	inline Node node;
+	NodeArray fields;
+	<* null | *StructDecl | *UnionDecl *>
+	Nullable{Node} next;
 }

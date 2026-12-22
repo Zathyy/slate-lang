@@ -1,11 +1,11 @@
-module std::core::meta;
+module std.core.meta;
 
 /*
 
 enum TypeKind : u8
 {
-    Void = 0,
-    Bool,
+    VOID = 0,
+    BOOL,
     I8,
     I16,
     I32,
@@ -16,28 +16,27 @@ enum TypeKind : u8
     U64,
     F32,
     F64,
-    F128,
-    Usize,
-    Iptr,
-    Uptr,
+    USIZE,
+    IPTR,
+    UPTR,
 
-    Func,
-    Array,
-    Slice,
-    Alias,
-    Pointer,
-    Struct,
-    Union,
-    Enum,
+    FUNC,
+    ARRAY,
+    SLICE,
+    ALIAS,
+    POINTER,
+    STRUCT,
+    UNION,
+    ENUM,
 }
 
 struct TypeInfo
 {
-    TypeKind kind;
-    typeid type_id;
-    usize size;
-    usize align;
-    String name;
+    kind: TypeKind;
+    type_id: typeid;
+    size: usize ;
+    align: usize;
+    name: String;
 }
 
 */

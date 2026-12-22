@@ -1,7 +1,9 @@
 #pragma once
 
+#include <new>
+
 #include "build_context.h"
-#include "common/collections/list.h"
+#include "common/arena.h"
 #include "common/common.h"
 #include "common/diagnostics.h"
 #include "common/primitives.h"
@@ -37,19 +39,23 @@ inline bool is_ident(const u8 c)
     return is_alpha(c) || is_digit(c) || c == '_';
 }
 
-inline u8 ascii_to_lower(const u8 c) {
+inline u8 ascii_to_lower(const u8 c)
+{
     return (c >= 'A' && c <= 'Z') ? (c + 32) : c;
 }
 
-inline bool is_xdigit(const u8 c) {
+inline bool is_xdigit(const u8 c)
+{
     return is_digit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 }
 
-inline bool is_odigit(const u8 c) {
+inline bool is_odigit(const u8 c)
+{
     return c >= '0' && c <= '7';
 }
 
-inline bool is_bdigit(const u8 c) {
+inline bool is_bdigit(const u8 c)
+{
     return c == '0' || c == '1';
 }
 
@@ -74,8 +80,8 @@ enum class TokenType : u8
     MinusMinus,   // --
 
     Eq,           // =
-    RShiftAssign, // >=
-    LShiftAssign, // <=
+    RShiftAssign, // >>=
+    LShiftAssign, // <<=
     PlusAssign,   // +=
     MinusAssign,  // -=
     MultiplyAssign, // *=
@@ -83,7 +89,7 @@ enum class TokenType : u8
     ModAssign,    // %=
     BitAndAssign,
     BitXorAssign,
-    BirOrAssign,
+    BitOrAssign,
 
     Less,
     Greater,
@@ -168,158 +174,146 @@ enum class TokenType : u8
     Eof
 };
 
-struct Token;
-
-struct Lexer
+struct Token
 {
-    String buffer{};
-    List<Token> tokens{};
+    TokenType type{};
+    AString value{};
+    Range range{};
+};
+
+class Lexer
+{
+public:
+    AString buffer{};
+    AVector<Token> tokens;
     Location start_location{};
     Location location{};
     u8 current{};
     u32 index{};
     FileID file_id{};
-};
 
-struct Token
-{
-    TokenType type{};
-    String value{};
-    Range range{};
-};
-
-namespace lexer
-{
-    inline void init(Lexer& self, Arena& arena, const SourceFile& sf)
+    void init(Arena& arena, const SourceFile& sf)
     {
-        list::init(self.tokens, &arena);
-        self.buffer = sf.content;
-        self.current = self.buffer.len > 0 ? self.buffer[0] : 0;
-        self.index = 0;
-        self.location = {};
-        self.file_id = sf.file_id;
+        std::construct_at(&tokens, ArenaAllocator<Token>{arena});
+        buffer = sf.content;
+        current = !buffer.empty() ? buffer[0] : 0;
+        index = 0;
+        start_location = {};
+        location = {};
+        file_id = sf.file_id;
     }
 
-    inline u8 peek(const Lexer& self, const size ahead = 1)
+    [[nodiscard]]
+    u8 peek(const size ahead = 1) const
     {
-        if (self.index + ahead >= self.buffer.len) return 0;
-        return self.buffer[self.index + ahead];
+        if (index + ahead >= buffer.size()) return 0;
+        return buffer[index + ahead];
     }
 
-    inline void advance(Lexer& self, size len = 1)
+    inline void advance(size len = 1)
     {
-        for (i32 i = 0; i < len; i++)
+        for (size i = 0; i < len; ++i)
         {
-            if (self.index < self.buffer.len)
+            if (index < buffer.size())
             {
-                u8 c = self.buffer[self.index];
+                u8 c = buffer[index];
                 if (c == '\n')
                 {
-                    self.location.line++;
-                    self.location.column = 0;
+                    location.line++;
+                    location.column = 0;
                 }
                 else
                 {
-                    self.location.column++;
+                    location.column++;
                 }
-                self.index += 1;
+                index += 1;
             }
         }
 
-        self.current = (self.index < self.buffer.len) ? self.buffer[self.index] : 0;
+        current = (index < buffer.size()) ? buffer[index] : 0;
     }
 
-    inline void skip_whitespace(Lexer& self)
+    inline void skip_whitespace()
     {
-        while (self.current != 0 && is_space(self.current))
+        while (current != 0 && is_space(current))
         {
-            advance(self);
+            advance();
         }
     }
 
-    inline void skip_line_comment(Lexer& self)
+    inline void skip_line_comment()
     {
-        usize start = self.index;
-        advance(self, 2);
-        while (self.current != 0 && self.current != '\n' && self.current != '\r')
+        advance(2);
+        while (current != 0 && current != '\n' && current != '\r')
         {
-            advance(self);
+            advance();
         }
     }
 
-    inline void skip_block_comment(Lexer& self)
+    inline void skip_block_comment()
     {
-        advance(self, 2); // skip '/*'
+        advance(2); // skip '/*'
         int depth = 1;
-        while (self.current != 0 && depth != 0)
+        while (current != 0 && depth != 0)
         {
-            if (self.current == '/' && peek(self, 1) == '*')
+            if (current == '/' && peek(1) == '*')
             {
-                advance(self, 2);
+                advance(2);
                 depth++;
             }
-            else if (self.current == '*' && peek(self, 1) == '/')
+            else if (current == '*' && peek(1) == '/')
             {
-                advance(self, 2);
+                advance(2);
                 depth--;
             }
             else
             {
-                advance(self);
+                advance();
             }
         }
-
-        // TODO: Warn/Error if depth is > 0?
     }
 
-    inline String get_string(const Lexer& self, const usize start, const usize end)
+    inline AString get_string(const usize start, const usize end) const
     {
-        return string::substring(self.buffer, start, end);
+        return buffer.substr()
     }
 
-    inline Token emit_range(const Lexer& self, const TokenType type, const usize start)
+    inline Token emit_range(const TokenType type, const usize start) const
     {
         return {
             .type = type,
-            .value = get_string(self, start, self.index - start),
-            .range = {.start = self.start_location, .end = self.location}
+            .value = get_string(start, index - start),
+            .range = {.start = start_location, .end = location}
         };
     }
 
-    inline Token emit(Lexer& self, const TokenType type, const String value)
+    inline Token emit(const TokenType type, const String value)
     {
-        const Location start = self.location;
-
-        advance(self, value.len);
+        const Location start = location;
+        advance(value.len);
 
         return {
             .type = type,
             .value = value,
-            .range = {.start = start, .end = self.location}
+            .range = {.start = start, .end = location}
         };
     }
 
-    TokenType lookup_keyword(Lexer& self, String text);
+    TokenType lookup_keyword(String text);
+    Token lex_ident();
+    Token lex_number();
+    Token lex_string();
+    Token lex_raw_string();
+    Token next();
 
-    Token lex_ident(Lexer& self);
-
-    Token lex_number(Lexer& self);
-
-    Token lex_string(Lexer& self);
-
-    Token lex_raw_string(Lexer& self);
-
-    Token next(Lexer& self);
-
-    inline void tokenize(Lexer& self)
+    inline void tokenize()
     {
         while (true)
         {
-            Token t = next(self);
-            t.range.file_id = self.file_id;
-            list::push(self.tokens, t);
+            Token t = next();
+            t.range.file_id = file_id;
+            tokens.push_back(t);
             if (t.type == TokenType::Eof) break;
         }
     }
-
-}
+};

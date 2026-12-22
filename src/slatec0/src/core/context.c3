@@ -1,15 +1,12 @@
 module slate::core::context;
 
-import slate::core::ast;
-import slate::core::mod;
-import slate::core::diagnostics;
-import slate::core::source_file;
+import slate::core;
 import slate::lexer;
 import slate::parser;
-import slate::core::arch;
-import slate::core::os;
 
 import std::io;
+
+import llvm;
 
 faultdef
     TARGET_INIT_FAILED,
@@ -25,7 +22,9 @@ fn CompilerContext* create(Target target = {})
 	CompilerContext* ctx = alloc::new(mem, CompilerContext);
 	ctx.alloc = &g_arena;
 
-	g_arena.init(mem, 4096);
+	g_arena.init(mem, 1024 * 1024);
+
+	ctx.llvm_context = llvm::context_create();
 
 	ctx.files.init(ctx.alloc);
 	ctx.modules.init(ctx.alloc);
@@ -52,6 +51,8 @@ fn CompilerContext* create(Target target = {})
 
 fn void free(CompilerContext* ctx)
 {
+	llvm::context_dispose(ctx.llvm_context);
+
 	mem::free(ctx);
 	g_arena.free();
 }

@@ -8,18 +8,17 @@ constdef Precedence : inline int
 	NONE           = -1,
 	LOWEST         =  0,
 	ASSIGNMENT     =  10, // =, *=, /=, %=, +=, etc
-	TERNARY        =  20, // ?:
-	OR             =  30, // || |||
-	AND            =  40, // && &&&
+	TERNARY        =  20, // ?
+	OR             =  30, // ||
+	AND            =  40, // &&
 	RELATIONAL     =  50, // < > <= >= == !=
-	ADDITIVE       =  60, // + - +++
-	ORELSE         =  70, // ?: ??
-	BIT            =  80, // ^ | &
-	SHIFT          =  90, // << >>
-	MULTIPLICATIVE =  100, // * / %
-	UNARY          =  110, // ! - + ~ * & prefix ++/--
-	CALL           =  120, // . () [] postfix ++ -- !! ! ~
-	HIGHEST        =  130,
+	ADDITIVE       =  60, // + -
+	BIT            =  70, // ^ | &
+	SHIFT          =  80, // << >>
+	MULTIPLICATIVE =  90, // * / %
+	UNARY          =  100, // ! - + ~ *
+	CALL           =  110, // . () [] postfix
+	HIGHEST        =  120,
 }
 
 fn bool is_shift_op(ParseContext* ctx, TokenKind expected_kind) @private
@@ -100,12 +99,6 @@ fn void get_binding_power(ParseContext* ctx, TokenKind type, int* lbp, int* rbp)
 			*rbp = Precedence.ADDITIVE + 1;
 			break;
 
-		case QUESTQUEST:
-		case ELVIS:
-			*lbp = Precedence.ORELSE;
-			*rbp = Precedence.ORELSE + 1;
-			break;
-
 		// Bit
 		case BIT_OR:
 		case BIT_XOR:
@@ -150,6 +143,7 @@ fn void get_binding_power(ParseContext* ctx, TokenKind type, int* lbp, int* rbp)
  parse expressions recursively with Pratt parsing
 	using Binding power.
  @param min_bp : "Starting binding power"
+ @param [&inout] ctx
 *>
 fn Node* parse_expr(ParseContext* ctx, Precedence min_bp = LOWEST)
 {
@@ -177,6 +171,7 @@ fn Node* parse_expr(ParseContext* ctx, Precedence min_bp = LOWEST)
  parse_prefix (Nud)
 	Handles tokens that start an expression (e.g., -5, (expr), !true)
 	It has no "left" side to worry about.
+ @param [&inout] ctx
 *>
 fn Node* parse_prefix_expr(ParseContext* ctx)
 {
@@ -239,6 +234,7 @@ fn Node* parse_prefix_expr(ParseContext* ctx)
  parse_infix (Led)
  Handles tokens that connect expressions (e.g. 1 + 2, obj.prop, arr[0])
  It takes a pre-parsed "left" node and attaches a "right" side to it.
+ @param [&inout] ctx
 *>
 fn Node* parse_infix(ParseContext* ctx, Node* left, Precedence rbp)
 {

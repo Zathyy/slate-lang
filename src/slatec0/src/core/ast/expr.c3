@@ -2,26 +2,11 @@ module slate::core::ast;
 
 import slate::lexer;
 
-import std::collections::list;
-
-struct TryExpr
-{
-    inline Expr node;
-    Node* operand; // Expression evaluating to an ErrorUnion
-}
-
-// Represents 'expr catch |err| { ... }'
-struct CatchExpr
-{
-    inline Expr node;
-    Node* operand;        // Expression evaluating to an ErrorUnion
-    String err_var_name;  // Binding name for error payload (e.g., "err")
-    Node* body;           // Block or expression executed on error
-}
+import std::collections;
 
 struct BinaryExpr
 {
-	inline Expr node;
+	inline Node node;
 	Node* left;
 	Node* right;
 	OperatorKind op;
@@ -29,15 +14,14 @@ struct BinaryExpr
 
 struct IdentExpr
 {
-	inline Expr node;
+	inline Node node;
 	Ident* ident;
 	Node* path_expr;
-	Decl* decl; // Set during semantic analysis
 }
 
 struct CallExpr
 {
-	inline Expr node;
+	inline Node node;
 	bool is_outer_call;
 	Node* callee;
 	NodeArray args;
@@ -45,7 +29,7 @@ struct CallExpr
 
 struct ExprList
 {
-	inline Expr node;
+	inline Node node;
 	NodeArray exprs;
 }
 
@@ -61,7 +45,7 @@ enum LiteralKind
 
 struct LiteralExpr
 {
-	inline Expr node;
+	inline Node node;
 	LiteralKind lit_kind;
 	String value;
 	bool is_negative;
@@ -76,10 +60,10 @@ struct LiteralExpr
 
 struct UnaryExpr
 {
-	inline Expr node;
+	inline Node node;
 	UnaryOpKind operator;
 	Node* expr;
-	Decl* decl;
+	Node* decl;
 }
 
 struct PostUnaryExpr
@@ -89,13 +73,13 @@ struct PostUnaryExpr
 
 struct CondExpr
 {
-	inline Expr node;
+	inline Node node;
 	NodeArray exprs;
 }
 
 struct BuiltinExpr
 {
-	inline Expr node;
+	inline Node node;
 	Ident* value;
 }
 
@@ -104,7 +88,7 @@ struct BuiltinExpr
 *>
 struct TernaryExpr
 {
-	inline Expr node;
+	inline Node node;
 	Node* cond;
 	Node* then_expr;
 	Node* else_expr;
@@ -114,27 +98,27 @@ struct TernaryExpr
 
 struct NamedArgExpr
 {
-	inline Expr node;
+	inline Node node;
 	Ident* name;
 	Node* value;
 }
 
 struct CastExpr
 {
-	inline Expr node;
+	inline Node node;
 	Node* operand;
-	TypeDescriptor* inner;
+	Nullable{TypeDescriptor} inner;
 }
 
 struct GroupExpr
 {
-	inline Expr node;
+	inline Node node;
 	Node* inner;
 }
 
 struct InitializerListExpr
 {
-	inline Expr node;
+	inline Node node;
 	NodeArray exprs;
 }
 
@@ -146,7 +130,7 @@ struct InitializerListExpr
 *>
 struct DesignatorExpr
 {
-	inline Expr node;
+	inline Node node;
 	DesignatorKind designator_kind;
 	Node* path;
 
@@ -163,14 +147,14 @@ struct DesignatorExpr
 *>
 struct DesignatedInitializerExpr
 {
-	inline Expr node;
+	inline Node node;
 	Node* path;
 	Node* value;
 }
 
 struct AccessExpr
 {
-	inline Expr node;
+	inline Node node;
 	AccessKind access_kind;
 	Node* left;
 	Node* right;
@@ -182,7 +166,7 @@ struct AccessExpr
 *>
 struct RangeExpr
 {
-	inline Expr node;
+	inline Node node;
 	RangeKind range_kind;
 	bool start_from_end;
 	bool end_from_end;

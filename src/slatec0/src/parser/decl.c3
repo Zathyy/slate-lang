@@ -18,6 +18,7 @@ fn Node* parse_decl_or_expr(ParseContext* ctx)
 }
 
 <*
+ @param [&inout] ctx
  @require ctx.current.kind == MODULE
 *>
 fn Node* parse_module_decl(ParseContext* ctx)
@@ -53,6 +54,7 @@ fn Node* parse_module_decl(ParseContext* ctx)
 }
 
 <*
+ @param [&inout] ctx
  @require ctx.current.kind == IMPORT
 *>
 fn Node* parse_import_decl(ParseContext* ctx)
@@ -91,6 +93,7 @@ fn Node* parse_import_decl(ParseContext* ctx)
 }
 
 <*
+ @param [&inout] ctx
  @require ctx.current.kind == LBRACKET
 *>
 fn NodeArray parse_attributes(ParseContext* ctx) => @pool()
@@ -166,21 +169,19 @@ fn Node* parse_global_decl(ParseContext* ctx)
 
 	node.flags.is_extern = consume(ctx, EXTERN);
 	node.flags.is_const = consume(ctx, CONST);
+	consume(ctx, VAR);
 
-	if (ctx.is(VAR))
-	{
-		diagnostics::error(ctx.context, ctx.current.range, "Global variables cant use 'var'");
-		node.flags.has_error = true;
-		advance(ctx);
-	}
-
-	node.type = parse_type(ctx);
 	Token ident = expect(ctx, node, IDENT);
 	node.name = ctx.ident(ident);
 
+	if (consume(ctx, COLON))
+	{
+		node.type = ref::nullable(parse_type(ctx));
+	}
+
 	if (consume(ctx, EQ))
 	{
-		node.init_expr = parse_expr(ctx);
+		node.init_expr = ref::nullable(parse_expr(ctx));
 	}
 
 	expect(ctx, node, EOS);
@@ -197,12 +198,14 @@ fn Node* parse_local_decl(ParseContext* ctx)
 
 	node.var_kind = VarDeclKind.VAR_LOCAL;
 
-	if (!consume(ctx, VAR))
-	{
-		node.type = parse_type(ctx);
-	}
+	consume(ctx, VAR);
 
 	node.name = parse_ident(ctx);
+
+	expect(ctx, node, COLON);
+
+	node.type = ref::nullable(parse_type(ctx));
+
 	if (!node.name)
 	{
 		diagnostics::error(ctx.context, ctx.current.range, "Expected local variable name");
@@ -212,7 +215,7 @@ fn Node* parse_local_decl(ParseContext* ctx)
 
 	if (consume(ctx, TokenKind.EQ))
     {
-        node.init_expr = parse_expr(ctx);
+        node.init_expr = ref::nullable(parse_expr(ctx));
     }
 
 	expect(ctx, node, EOS);
@@ -236,7 +239,7 @@ fn Node* parse_fn_decl(ParseContext* ctx)
 
 	if (ctx.peek(1).kind == DOT)
 	{
-		node.method_type = parse_type(ctx);
+		node.method_type = ref::nullable(parse_type(ctx));
 
 		expect(ctx, node, DOT);
 	}
@@ -260,12 +263,12 @@ fn Node* parse_fn_decl(ParseContext* ctx)
 	if (ctx.is(ARROW))
 	{
 		expect(ctx, node, ARROW);
-		node.ret_type = parse_type(ctx);
+		node.ret_type = ref::nullable(parse_type(ctx));
 	}
 
 	if (ctx.is(LBRACE))
 	{
-		node.body = parse_stmt(ctx);
+		node.body = ref::nullable(parse_stmt(ctx));
 	}
 	else
 	{
@@ -314,8 +317,6 @@ fn Node* parse_struct_decl(ParseContext* ctx)
 
 		field.var_kind = VarDeclKind.VAR_FIELD;
 
-		field.type = parse_type(ctx);
-
 		if (!ctx.is(IDENT))
 		{
 			diagnostics::error(ctx.context, ctx.current.range, "Expected field name");
@@ -324,6 +325,10 @@ fn Node* parse_struct_decl(ParseContext* ctx)
 
 		field.name = ctx.ident(ctx.current);
 		advance(ctx);
+
+		expect(ctx, node, COLON);
+
+		field.type = ref::nullable(parse_type(ctx));
 
 		expect(ctx, field, EOS);
 
@@ -359,7 +364,7 @@ fn Node* parse_enum_decl(ParseContext* ctx) => @pool()
 
 	if (consume(ctx, COLON))
 	{
-		node.backing_type = parse_type(ctx);
+		node.backing_type = ref::nullable(parse_type(ctx));
 	}
 
 	if (!consume(ctx, LBRACE))
@@ -390,7 +395,7 @@ fn Node* parse_enum_decl(ParseContext* ctx) => @pool()
 		// Optional ordinal: "=" expr
 		if (consume(ctx, EQ))
 		{
-			variant.init_expr = parse_expr(ctx);
+			variant.init_expr = ref::nullable(parse_expr(ctx));
 		}
 
 		variants.push(variant);
@@ -461,8 +466,9 @@ fn Node* parse_param_decl(ParseContext* ctx)
         return node;
     }
 
-	node.type = parse_type(ctx);
 	node.name = parse_ident(ctx);
+	expect(ctx, node, COLON);
+	node.type = ref::nullable(parse_type(ctx));
 
 	return node;
 }

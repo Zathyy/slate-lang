@@ -6,7 +6,6 @@ import std::os;
 
 import std::collections;
 
-import slate::emitter;
 import slate::sema;
 
 $expand(seali::@derive(Cli));
@@ -31,7 +30,7 @@ Cli cli;
 
 fn int main(String[] args) => @pool()
 {
-	log::set_priority_all(DEBUG);
+	log::set_priority_all(INFO);
 
 	cli.parse(args)!!;
 
@@ -106,7 +105,8 @@ fn void compile(CompilerContext* context)
 	}
 
 	SemaContext* sema = sema::create(context);
-    sema::index_pass(sema);
+
+    sema::analyze_source_files(sema);
 
     if (context.error_count > 0)
     {
@@ -114,91 +114,18 @@ fn void compile(CompilerContext* context)
         os::exit(1);
     }
 
+    sema::analyze(sema);
+
+    if (context.error_count > 0)
+    {
+	    diagnostics::log_error("Analysis had errors, exiting...");
+	    os::exit(1);
+    }
+
 	// Ensure build/ir directory exists
     path::mkdir(string::tformat("%s/ir", globals::build_path), true)!!;
-    String c_file_path = string::tformat("%s/ir/output.c", globals::build_path);
-    String exe_path = string::tformat("%s/slate_out.exe", globals::build_path); // Use .bin/.out on Linux
 
-    // Open file to write generated C code
-    File c_file = file::open(c_file_path, "w")!!;
 
-    c_file.write("#include <stdio.h>\n")!!;
-    c_file.write("#include <stdint.h>\n")!!;
-    c_file.write("#include <stdbool.h>\n\n")!!;
-
-    c_file.write("typedef size_t usize;\n")!!;
-
-    c_file.write("typedef uint32_t typeid;\n")!!;
-
-    c_file.write("typedef uint8_t u8;\n")!!;
-    c_file.write("typedef uint16_t u16;\n")!!;
-    c_file.write("typedef uint32_t u32;\n")!!;
-    c_file.write("typedef uint64_t u64;\n")!!;
-    c_file.write("typedef int8_t i8;\n")!!;
-    c_file.write("typedef int16_t i16;\n")!!;
-    c_file.write("typedef int32_t i32;\n")!!;
-    c_file.write("typedef int64_t i64;\n\n")!!;
-
-    foreach (Module* mod : context.modules.value_iter())
-    {
-    	emitter::begin(sema, mod);
-        foreach (Node* node : mod.nodes)
-        {
-            emitter::forward_declare(node, &c_file);
-        }
-    }
-    c_file.write("\n")!!;
-
-    foreach (Module* mod : context.modules.value_iter())
-    {
-        log::info("Emitting C for Module: %s", mod.name);
-       	emitter::begin(sema, mod);
-
-        foreach (Node* node : mod.nodes)
-        {
-            emitter::emit_node_to_c(node, &c_file);
-        }
-    }
-
-    c_file.close();
-
-    diagnostics::log_info("Successfully generated C file at: %s", c_file_path);
-
-    diagnostics::log_info("Compiling generated C code with host compiler...");
-
-    diagnostics::log_info("Generating executable to %s", exe_path);
-
-    String[*] gcc_args = {
-        "clang",
-        "-x",
-        "c",
-        c_file_path,
-        "-o",
-        exe_path,
-        "-O0",                 // Disable optimizations so main isn't stripped/optimized
-    };
-
-    Process proc = process::spawn(&gcc_args, INHERIT_ENV | INHERIT_STDIO)!!;
-    defer (void)proc.destroy();
-    int exit_code = proc.join()!!;
-
-    if (exit_code != 0)
-    {
-        diagnostics::log_error("Host C compiler failed with exit code %d", exit_code);
-        os::exit(1);
-    }
-
-    diagnostics::log_info("Build complete! Executable created at: %s", exe_path);
-
-    if (!run_after) return;
-
-    diagnostics::log_info("[Runner]: Executing '%s'", exe_path);
-    String[*] run_args = { exe_path };
-
-    Process run_proc = process::spawn(&run_args, INHERIT_ENV | INHERIT_STDIO)!!;
-    defer (void)run_proc.destroy();
-    int run_exit_code = run_proc.join()!!;
-    diagnostics::log_info("[Runner]: Completed with exit code '%d'", run_exit_code);
 }
 
 fn void process_stdlib(CompilerContext* context) => @pool()

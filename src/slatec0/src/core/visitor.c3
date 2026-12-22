@@ -62,8 +62,10 @@ fn bool visit_children(Node* parent, VisitorHooks hooks, void* data)
 		case node.kind.is_expr():
 			if (!visit_exprs(node, parent, hooks, data)) return false;
 			break;
+		case node.kind == PATH_ATOM:
+			return false;
 		default:
-			unreachable("Unknown Node type");
+			unreachable("Unknown Node type, %s", node.kind.description);
 	}
 
 	return true;
@@ -95,7 +97,10 @@ fn bool visit_decls(Node* node, Node* parent, VisitorHooks hooks, void* data) @p
 			{
 				if (!visit(param, parent, hooks, data)) return false;
 			}
-			if (fndecl.body && !visit(fndecl.body, parent, hooks, data)) return false;
+			if (try body = fndecl.body.get())
+			{
+				if (!visit(body, parent, hooks, data)) return false;
+			}
 			break;
 		}
 		case STRUCT_DECL:
@@ -105,9 +110,9 @@ fn bool visit_decls(Node* node, Node* parent, VisitorHooks hooks, void* data) @p
 			{
 				if (!visit(field, parent, hooks, data)) return false;
 			}
-			if (structdecl.next)
+			if (try next = structdecl.next.get())
 			{
-				if (!visit(structdecl.next, parent, hooks, data)) return false;
+				if (!visit(next, parent, hooks, data)) return false;
 			}
 			if (structdecl.type)
 			{
@@ -131,8 +136,14 @@ fn bool visit_decls(Node* node, Node* parent, VisitorHooks hooks, void* data) @p
 		case VAR_DECL:
 		{
 			VarDecl* vardecl = node.as(VarDecl);
-			if (vardecl.init_expr && !visit(vardecl.init_expr, parent, hooks, data)) return false;
-			if (vardecl.next && !visit(vardecl.next, parent, hooks, data)) return false;
+			if (try init = vardecl.init_expr.get())
+			{
+				if (!visit(init, parent, hooks, data)) return false;
+			}
+			if (try next = vardecl.next.get())
+			{
+				if (!visit(next, parent, hooks, data)) return false;
+			}
 
 			break;
 		}

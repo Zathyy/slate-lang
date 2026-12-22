@@ -41,7 +41,4 @@ fn void resolve_path()
 
 	test::eq(context::process(context, src, "env.sl"), true);
 	test::eq(context::process(context, main_src, "main.sl"), true);
-
-	SemaContext* sema = sema::create(context);
-	sema::run_pipeline(sema);
 }

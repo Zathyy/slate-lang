@@ -15,15 +15,10 @@ enum NodeKind : char
 	TYPEDEF_DECL,
 	FN_DECL,
 	ATTRIBUTE_DECL,
-	ERROR_DECL,
-	ERROR_UNION_DECL,
 
 	COMPOUND_STMT,
 	IF_STMT,
 	SWITCH_STMT,
-	CASE_STMT,
-	CONTINUE_BREAK_STMT,
-	DEFAULT_STMT,
 	RETURN_STMT,
 	FOR_STMT,
 	WHILE_STMT,
@@ -66,4 +61,9 @@ fn bool NodeKind.is_stmt(self) @inline
 fn bool NodeKind.is_expr(self) @inline
 {
 	return self.ordinal >= NodeKind.CALL_EXPR.ordinal && self.ordinal <= NodeKind.RANGE_EXPR.ordinal;
+}
+
+fn bool NodeKind.is_atom(self) @inline
+{
+	return self == NodeKind.PATH_ATOM;
 }

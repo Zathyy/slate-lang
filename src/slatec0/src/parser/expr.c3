@@ -58,7 +58,7 @@ fn Node* parse_cast_expr(ParseContext* ctx)
 	defer node.range.end = ctx.peek(-1).range.end;
 
 	expect(ctx, node, LESS);
-	node.inner = parse_type(ctx);
+	node.inner.set(parse_type(ctx));
 	expect(ctx, node, GREATER);
 
 	expect(ctx, node, LPAREN);
