@@ -23,7 +23,7 @@ fn void register_type(Lookup* lookup, Allocator alloc, String name, Node* node)
 	Type* type = alloc::new(alloc, Type);
 
 	type.name = name;
-	type.data.node = node;
+	type.data.decl = node;
 	type.status = UNRESOLVED;
 
 	lookup.types.set(name, type);

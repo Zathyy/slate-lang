@@ -1,4 +1,4 @@
-[feature(FOO)]
-module foo;
+[feature(WIN32 && LIBC)]
+module fooooooooooooooooooooooooooooooo;
 
-typedef Foo = i32;
+typedef FooBARARAR = i32;

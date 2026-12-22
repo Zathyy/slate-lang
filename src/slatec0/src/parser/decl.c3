@@ -131,6 +131,8 @@ fn NodeArray parse_attributes(ParseContext* ctx) => @pool()
             node.name = ctx.ident(ctx.current);
             advance(ctx);
 
+            diagnostics::log_debug("Attribute: name = %s, kind = %s", node.name.text, node.attr_kind.description);
+
             if (ctx.is(LPAREN))
             {
                 advance(ctx); // consume '('
@@ -263,7 +265,14 @@ fn Node* parse_fn_decl(ParseContext* ctx)
 	if (ctx.is(ARROW))
 	{
 		expect(ctx, node, ARROW);
-		node.ret_type = ref::nullable(parse_type(ctx));
+		List{TypeDescriptor*} ret_types; ret_types.tinit();
+		while (true)
+		{
+			ret_types.push(parse_type(ctx));
+
+			if (consume(ctx, COMMA)) continue;
+			break;
+		}
 	}
 
 	if (ctx.is(LBRACE))

@@ -42,9 +42,9 @@ fn CompilerContext* create(Target target = {})
 	ctx.target = target;
 	ctx.target.layout = arch::get_platform_layout(target.os, target.arch);
 
-	ctx.features.push("WIN32");
-	ctx.features.push("X86_64");
-	ctx.features.push("LIBC");
+	ctx.features.add("WIN32");
+	ctx.features.add("X86_64");
+	ctx.features.add("LIBC");
 
 	return ctx;
 }

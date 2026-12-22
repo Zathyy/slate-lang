@@ -30,7 +30,7 @@ Cli cli;
 
 fn int main(String[] args) => @pool()
 {
-	log::set_priority_all(INFO);
+	log::set_priority_all(DEBUG);
 
 	cli.parse(args)!!;
 

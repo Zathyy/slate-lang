@@ -1,0 +1,14 @@
+[
+  {
+    "label": "Debug Editor",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "build": {
+      "command": "c3c",
+      "args": ["build"],
+      "cwd": "$ZED_WORKTREE_ROOT"
+    },
+    "program": "$ZED_WORKTREE_ROOT/../../build/slatec",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]

@@ -19,7 +19,7 @@ struct Bar
     a: i32;
 }
 
-fn Bar.get() -> void
+fn Bar.get() -> void, bool
 {
 
 }
