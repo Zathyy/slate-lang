@@ -21,7 +21,8 @@ struct Page
     used: usize;
 }
 
-fn Arena.init(&self, page_size: usize)
-{
-	self.size = page_size;
+fn Arena::init(page_size: usize) -> Arena {
+	return .{
+		.self.size = page_size
+	};
 }

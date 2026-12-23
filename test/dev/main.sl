@@ -1,49 +1,33 @@
 module main;
 
-import foo;
 import std.libc;
 import std.core.ascii;
 
-fn foo()
-{
+fn foo() {
 
 }
 
-fn foo()
-{
-    
-}
-
-struct Bar
-{
+struct Bar {
     a: i32;
 }
 
-fn Bar.get() -> void, bool
-{
+fn Bar::new() -> Bar {
 
 }
 
-fn main() -> i32
-{
-    libc.printf("%s", "Hello there\n");
+fn Bar.get(&self) -> (i32, bool) {
 
-    var foo: String = "bababoi";
-    libc.printf("%s\n", foo);
+}
 
-    ascii.is_alpha('h');
+fn main() -> i32 {
+    printf("%s", "Hello there\n");
 
-    var arena: Arena;
-    arena.init();
+    var my_very_special_variable: String = "bababoi";
+    printf("%s\n", my_very_special_variable);
+
+    is_alpha('h');
+
+    var arena = Arena::init(4096);
 
     return 0;
-}
-
-fn bar(string: *Bar)
-{
-    var b: String;
-
-
-
-    var tttt: Bar;
 }

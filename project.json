@@ -1,0 +1,20 @@
+{
+  "langrev": "1",
+  "warnings":  [ "no-unused" ],
+  "dependency-search-paths":  [ "lib" ],
+  "dependencies":  [ "seali", "llvm" ],
+  "authors":  [ "John Doe <john.doe@example.com>" ],
+  "version": "0.1.0",
+  "sources":  [ "src/**" ],
+  "test-sources":  [ "test/**" ],
+  "build-dir": "build",
+  "output": "build",
+  "targets": {
+    "slatec": {
+      "type": "executable",
+      "link-args-override": ["/STACK:8388608"]
+    }
+  },
+  "cpu": "generic",
+  "opt": "O0"
+}
