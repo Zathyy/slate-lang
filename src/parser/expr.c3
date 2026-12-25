@@ -238,7 +238,7 @@ fn Node* parse_designator_expr(ParseContext* ctx)
 
 	while (true)
 	{
-		if (ctx.is(DOT) && ctx.peek(1).kind != LBRACE)
+		if (ctx.is(DOT))
 		{
 			Range start = ctx.current.range;
 			advance(ctx); // consume '.'
@@ -283,7 +283,7 @@ fn Node* parse_initializer_list_expr(ParseContext* ctx) => @pool()
 	List{Node*} exprs;
 	exprs.tinit();
 
-	while (!ctx.eof() && !ctx.is(RBRACE))
+	while (!ctx.eof())
 	{
 		Node* expr = null;
 

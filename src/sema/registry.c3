@@ -97,7 +97,13 @@ fn void register_method(SemaContext* context, Module* mod, Node* node)
 	}
 
 	TypeInfo* method_type = decl.method_type.get()!!;
-	assert(method_type.status == RESOLVED);
+
+
+	if (method_type.status != RESOLVED)
+	{
+		diagnostics::error(context.context, method_type.range, "Couldn't register method, type is not resolved: %s", method_type.unresolved.name.text);
+		return;
+	}
 
 	String type_name = query::type_name(method_type);
 

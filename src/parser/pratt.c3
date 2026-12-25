@@ -223,14 +223,6 @@ fn Node* parse_prefix_expr(ParseContext* ctx)
 			return parse_literal_expr(ctx);
 		case DOT:
 			advance(ctx);
-			if (ctx.current.kind == LBRACE)
-			{
-				Node* init = parse_initializer_list_expr(ctx); // expects LBRACE as current
-				InitializerListExpr* lit = (InitializerListExpr*)init;
-				lit.is_inferred = true;
-				lit.range.start = t.range.start;
-				return init;
-			}
 			if (ctx.current.kind == IDENT)
 			{
 				Token member = ctx.current;
@@ -239,11 +231,14 @@ fn Node* parse_prefix_expr(ParseContext* ctx)
 				expr.name = ctx.ident(member);
 				return (Node*)expr;
 			}
-			diagnostics::error(ctx.context, ctx.current.range, "Expected identifier or '{' after '.'");
+			diagnostics::error(ctx.context, ctx.current.range, "Expected identifier after '.'");
 			return ctx.ast.error(ctx.current.range);
 		case LBRACE:
-			diagnostics::error(ctx.context, ctx.current.range, "Initializers must start with a '.'");
-			return ctx.ast.error(ctx.current.range);
+			Node* init = parse_initializer_list_expr(ctx); // expects LBRACE as current
+			InitializerListExpr* lit = (InitializerListExpr*)init;
+			lit.is_inferred = true;
+			lit.range.start = t.range.start;
+			return init;
 		default:
 			diagnostics::error(ctx.context, ctx.current.range, "Expected expression, got: %s", ctx.current.kind.description);
 			advance(ctx);

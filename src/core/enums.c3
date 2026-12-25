@@ -7,7 +7,8 @@ enum ResolveStatus : char
 {
 	UNRESOLVED,
 	RESOLVING,
-	RESOLVED
+	RESOLVED,
+	ERROR
 }
 
 enum OperatorKind

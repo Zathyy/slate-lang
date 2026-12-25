@@ -16,11 +16,10 @@ struct SemaContext
 {
 	Allocator alloc;
 	CompilerContext* context;
-	Module* current_module;
+	ModuleSection* current_module;
 	SourceFile* current_file;
 	HashMap{NodeID, Type*} node_types;
 	HashMap{NodeID, Scope*} node_scopes;
-	HashMap{NodeID, Node*} resolved_decls;
 
 	struct transient
 	{
@@ -28,6 +27,7 @@ struct SemaContext
 		Scope* scope;
 		ScopeType scope_type;
 		Module* mod;
+		ModuleSection* section;
 	}
 }
 
@@ -55,10 +55,22 @@ fn void analyze_source_files(SemaContext* ctx)
 		ctx.context.current_source_file = sf.id;
 		run_index_pass(ctx, sf);
 	};
+
+	ctx.context.modules.@each(; key, value)
+	{
+		run_import_pass(ctx, value);
+	};
 }
 
 fn void analyze(SemaContext* ctx)
 {
+	run_declerations_pass(ctx);
+
+	ctx.context.modules.@each(; key, value)
+	{
+		run_methods_pass(ctx, value);
+	};
+
 	ctx.context.modules.@each(; key, value)
 	{
 		run_variable_pass(ctx, value);

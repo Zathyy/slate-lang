@@ -34,6 +34,9 @@ fn bool has_attribute(Node* node, AttributeKind kind, Node** attr)
 	return false;
 }
 
+<*
+ @require $Typeof(node) != Node
+*>
 macro Ident ident(node)
 {
 	$if $defined(node.name):
@@ -42,7 +45,6 @@ macro Ident ident(node)
 
 	return {};
 }
-
 
 <*
  Gets the type base name without qualifiers

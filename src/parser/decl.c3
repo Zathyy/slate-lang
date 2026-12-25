@@ -253,6 +253,7 @@ fn Node* parse_fn_decl(ParseContext* ctx)
 	else if (ctx.peek(1).kind == SCOPE)
 	{
 		node.method_type = ref::nullable(parse_type(ctx));
+		node.is_static = true;
 
 		expect(ctx, node, SCOPE);
 	}

@@ -7,22 +7,25 @@ fn void run_variable_pass(SemaContext* ctx, Module* mod)
 {
 	ctx.transient.mod = mod;
 
-	mod.node_map.@each(; id, node)
+	foreach (section : mod.sections)
 	{
-		do SCOPE:
+		ctx.transient.section = section;
+
+		foreach (node : section.nodes)
 		{
 			switch (node.kind)
 			{
-				case STRUCT_DECL:
-					break SCOPE;
+				case FN_DECL:
+					break;
 				default:
+					continue;
 			}
 
-			ctx.transient.scope = ctx.node_scopes.get(id)!!;
+			ctx.transient.scope = ctx.transient.section.scope;
 
 			visitor::visit(node, null, { &sema_on_enter, &sema_on_exit }, ctx);
-		};
-	};
+		}
+	}
 }
 
 fn void push_scope(SemaContext* ctx, Node* node)
@@ -60,13 +63,18 @@ fn ChildVisitResult sema_on_enter(Node* node, Node* parent, void* user_data) @lo
 			push_scope(ctx, node);
 			break;
 		default:
-			return RECURSE;
 	}
 
-	if (node.kind == VAR_DECL)
+	if VAR_DECL: (node.kind == VAR_DECL)
 	{
+
 		VarDecl* decl = node.as(VarDecl);
+		if (decl.var_kind != VAR_LOCAL) {
+			break VAR_DECL;
+		}
+
 		String name = query::ident(decl).text;
+		diagnostics::log_debug("Resolving local variable: %s", name);
 
 		if (VariableInfo* info = scope::get_variable(ctx, ctx.transient.scope, name))
 		{
@@ -77,6 +85,15 @@ fn ChildVisitResult sema_on_enter(Node* node, Node* parent, void* user_data) @lo
 							"Variable '%s' is being redefined in the same scope",
 							decl.name.text
 						);
+		}
+
+		if (try type = decl.type.get())
+		{
+			resolve_type(ctx, type);
+		}
+		else
+		{
+			// TODO: Infer type
 		}
 
 		scope::add_variable(ctx.transient.scope, decl.name.text, ctx.transient.mod.name, node);

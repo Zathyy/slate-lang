@@ -48,11 +48,31 @@ struct SourceFile
 	FileID id;
 }
 
+struct ImportedModule
+{
+	String qname;          // e.g. "std.core.ascii" (owned/interned)
+	String aliased_name;   // optional local alias
+	<* Might be null if its implicit imports *>
+	Module* target;        // resolved Module* from CompilerContext
+	Range range;     // copied so diagnostics still work post-SourceFile
+}
+
+struct ModuleSection
+{
+	String name;
+	ModuleDecl* node;
+	Module* mod;
+	List{Node*} nodes;
+	List{ImportedModule} imports;
+	Scope* scope;
+}
+
 struct Module
 {
 	String name;
+	<* Quick lookup *>
 	HashMap{NodeID, Node*} node_map;
-	List{Node*} nodes;
+	List{ModuleSection*} sections;
 	List{ModuleDecl*} module_decls;
 	Scope* scope;
 	LLVMModuleRef llvm_ref;

@@ -27,7 +27,16 @@ fn main() -> i32 {
 
     is_alpha('h');
 
+    var ba: Bada;
+
     var arena = Arena::init(4096);
 
     return 0;
+}
+
+module badoo;
+
+struct Bada
+{
+ 	a: i32;
 }
